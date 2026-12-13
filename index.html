@@ -32,7 +32,7 @@ h2{font-size:17px;color:#103D2E;line-height:1.25}p{font-size:13px;line-height:1.
 .alt{border:0;background:none;color:#8d3a1f;font:600 12px inherit;font-family:inherit;cursor:pointer;text-decoration:underline}
 .coin{position:fixed;font-size:26px;z-index:9;pointer-events:none;transition:all .9s cubic-bezier(.4,0,.2,1)}
 .kind{display:flex;gap:6px}.kind button{flex:1;border:1.5px solid #cdb6e6;background:#fff;color:#4B1680;border-radius:10px;padding:7px;font:600 12px inherit;font-family:inherit;cursor:pointer}.kind button.on{background:#4B1680;color:#fff}
-.plan{display:grid;gap:8px;font-size:13px}.plan select{display:block;width:100%;margin-top:3px;padding:8px;border:1.5px solid #cdb6e6;border-radius:9px;font:inherit;background:#fff;color:#1c2b25}
+.plan{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;align-items:end}.plans{display:grid;gap:6px}.plans button{display:flex;justify-content:space-between;gap:6px;text-align:left;border:1.5px solid #cdb6e6;background:#fff;border-radius:10px;padding:9px;font:12px inherit;font-family:inherit;color:#1c2b25;cursor:pointer}.plans button.on{border-color:#A87718;background:#fff3d6;box-shadow:0 0 0 1px #A87718}.plans b{text-align:right}.own{font-size:12px}.plan select{display:block;width:100%;margin-top:3px;padding:8px;border:1.5px solid #cdb6e6;border-radius:9px;font:inherit;background:#fff;color:#1c2b25}
 footer{font-size:11px;color:#5d6b64;text-align:center;margin-top:12px;line-height:1.5}
 @media(max-width:600px){.phones{grid-template-columns:1fr}.col:not(.act){display:none}.phone{height:400px}}
 </style></head><body>
@@ -53,8 +53,18 @@ const H=t=>`<h2>${t}</h2>`, P=t=>`<p>${t}</p>`;
 const bar=w=>`<div class="bar"><i style="width:${w}%"></i></div>`;
 const inr=n=>'₹'+n.toLocaleString('en-IN');
 const opts=(list,v,f)=>list.map(n=>`<option value="${n}"${n===v?' selected':''}>${f(n)}</option>`).join('');
-const planner=(name,amt,mo)=>H('✨ Smart Goal Planner')+`<div class="plan"><label>${name}: how much?<select data-a>${opts([3000,6000,9000,12000,30000,60000],amt,inr)}</select></label><label>By when?<select data-m2>${opts([3,6,12,24],mo,n=>n+' months')}</select></label></div>`+card('Save every month',`<span data-out>${inr(Math.ceil(amt/mo))}</span>`,'Change either box and watch it update');
-document.addEventListener('change',e=>{const p=e.target.closest('.phone');if(!p||!p.querySelector('[data-out]'))return;p.querySelector('[data-out]').textContent=inr(Math.ceil(p.querySelector('[data-a]').value/p.querySelector('[data-m2]').value))});
+const planner=(name,amt,fit)=>H('✨ Smart Goal Planner')+`<div class="plan"><label>${name}<select data-a>${opts([3000,6000,9000,12000,30000,60000],amt,inr)}</select></label><label>Comfortable a month<select data-c>${opts([1000,2000,3000,5000,10000],fit,inr)}</select></label></div><div class="plans">${plans(amt,fit,0,fit)}</div>`;
+function plans(amt,fit,pick,own){
+ const n=Math.ceil(amt/fit),list=[['⭐ Recommended for you',n],['Faster',Math.max(1,Math.ceil(n*2/3))],['Easier',n*2]];
+ const line=m=>`${inr(Math.ceil(amt/m))} × ${m} month${m>1?'s':''}`;
+ return list.map(([t,m],k)=>`<button data-p="${k}" class="${k===pick?'on':''}"><span>${t}</span><b>${line(m)}</b></button>`).join('')
+ +`<button data-p="3" class="${pick===3?'on':''}"><span>My own plan</span><b>${pick===3?line(Math.ceil(amt/own)):'choose'}</b></button>`
+ +(pick===3?`<label class="own">I will save every month<select data-o>${opts([500,1000,1500,2000,2500,3000,4000,5000,10000],own,inr)}</select></label>`:'');
+}
+function replan(el,pick){const ph=el.closest('.phone'),v=q=>{const x=ph.querySelector(q);return x&&+x.value};
+ ph.querySelector('.plans').innerHTML=plans(v('[data-a]'),v('[data-c]'),pick,v('[data-o]')||v('[data-c]'))}
+document.addEventListener('change',e=>{if(e.target.matches('[data-a],[data-c]'))replan(e.target,0);else if(e.target.matches('[data-o]'))replan(e.target,3)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)replan(b,+b.dataset.p)});
 const idle=t=>H('HabitGold')+P(t);
 
 /* beat: [who taps, narrator, screen A, screen B, button, extra] */
@@ -67,7 +77,7 @@ const M={
 link:{tab:'1 · Share a link',a:'Your phone',b:'Asha’s phone',beats:[
  ['A','<b>You finished a goal.</b> The app asks you to share. You can also share any time, or at a festival.',card('✓ Goal complete','Phone fund','Amount stays hidden')+P('Know someone who wants to start saving?'),idle('Asha has not heard of it yet.'),'Invite Asha'],
  ['B','<b>Asha gets your link.</b> She has no code to type.',H('Invite sent')+row('Asha','invited'),note('Priya invited you to start saving in gold.'),'Open the invite'],
- ['B','<b>Smart Goal Planner.</b> She picks a goal and a time; it works out the monthly saving.',row('Asha','joined'),planner('Phone fund',9000,3),'Buy ₹100 of gold'],
+ ['B','<b>Smart Goal Planner.</b> It suggests a plan; she takes it, goes faster or easier, or sets her own.',row('Asha','joined'),planner('Phone fund',9000,3000),'Buy ₹100 of gold'],
  hold('Asha',H('Bought ₹100'),H('Waiting')+row('Asha','bought ₹100')),
  checks('Asha')],
  end:{you:50,a:H('Reward received')+card('You earned','₹50 gold')+row('Rewards this month','1 of 5'),b:H('Welcome!')+card('You earned','₹20 gold','or the welcome cashback'),say:'<b>Done.</b> Asha saves, and you are both rewarded.'}},
@@ -95,7 +105,7 @@ const who3=`row('You · phone fund','on track','ok')+row('Neha · trip','on trac
 const friends={tab:family.tab,a:'Your phone',b:'Ravi’s phone',beats:[
  ['A','<b>Friends, separate goals.</b> Each saves for their own thing and sees who is on track. Add Ravi.',H('Friend group')+row('You · phone fund','on track','ok')+row('Neha · trip','on track','ok')+row('Arjun · laptop','due this week')+P('3 of 5 places filled'),idle('Ravi is not in the group.'),'Add Ravi'],
  ['B','<b>Ravi is invited</b> to the friend group.',H('Friend group')+row('Ravi','invited'),note('Priya added you to her saving group.'),'Join the group'],
- ['B','<b>Ravi joins and sets his own target</b> with the Smart Goal Planner.',H('Friend group')+row('Ravi','joined','ok'),planner('Bike fund',12000,6)+P('Friends see your progress, not your amounts.'),'Save my target'],
+ ['B','<b>Ravi joins and sets his own target</b> with the Smart Goal Planner.',H('Friend group')+row('Ravi','joined','ok'),planner('Bike fund',12000,2000)+P('Friends see your progress, not your amounts.'),'Save my target'],
  ['A','<b>Start a challenge</b> to keep everyone saving. It earns a badge, not money.',H('New challenge')+card('4-week streak','Save every week','Any amount counts')+row('Targets set','4 of 4','ok'),H('Your target')+row('Bike fund','set','ok')+P('Waiting for a challenge.'),'Start the challenge'],
  ['B','<b>Challenge is on.</b> Ravi makes his first saving.',H('4-week streak')+row('You','week 1 ✓','ok')+row('Neha','week 1 ✓','ok')+row('Arjun','not yet')+row('Ravi','not yet'),note('Priya started a 4-week saving challenge.')+row('Your target','0%')+bar(0),'Buy ₹100 of gold'],
  hold('Ravi',H('Bought ₹100'),H('Friend group')+row('Ravi · bike','bought ₹100')),
